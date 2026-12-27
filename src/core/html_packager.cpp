@@ -138,6 +138,11 @@ QString HtmlPackager::prepareForPreview(const QString &html,
                                         QString *warning)
 {
     QString out = html;
+    static const QRegularExpression polyfillRe(
+        QStringLiteral(R"HTML(<script\b[^>]*\bsrc\s*=\s*["'][^"']*polyfill\.io[^"']*["'][^>]*>\s*</script\s*>)HTML"),
+        QRegularExpression::CaseInsensitiveOption);
+    out.remove(polyfillRe);
+
     QRegularExpression htmlTag(QStringLiteral("<html\\b[^>]*>"),
                                QRegularExpression::CaseInsensitiveOption);
     const QRegularExpressionMatch m = htmlTag.match(out);
@@ -271,6 +276,10 @@ bool HtmlPackager::writeSingleFile(const QString &sourceHtmlPath,
         html.replace(edit.first.first, edit.first.second, edit.second);
     }
     *outHtml = html;
+    static const QRegularExpression polyfillRe(
+        QStringLiteral(R"HTML(<script\b[^>]*\bsrc\s*=\s*["'][^"']*polyfill\.io[^"']*["'][^>]*>\s*</script\s*>)HTML"),
+        QRegularExpression::CaseInsensitiveOption);
+    outHtml->remove(polyfillRe);
     return true;
 }
 

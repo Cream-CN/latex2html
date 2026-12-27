@@ -95,6 +95,7 @@ public:
     Q_INVOKABLE void zoomOut();
     Q_INVOKABLE void resetZoom();
     Q_INVOKABLE QString replaceRange(int start, int length, const QString &replacement);
+    void setMessage(const QString &text, bool ok = true);
 
 signals:
     void sourceTextChanged();
@@ -153,6 +154,7 @@ private:
     QTemporaryDir m_sessionDir;
     QString m_activeJobDir;
     QString m_currentHtmlFileName;
+    QString m_currentJobToken;
     int m_previewRevision = 0;
 };
 

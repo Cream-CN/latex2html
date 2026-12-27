@@ -4,6 +4,7 @@
 
 #include "backendcatalog.h"
 #include "html_packager.h"
+#include "preview_server.h"
 
 #include <QDateTime>
 #include <QDesktopServices>
@@ -14,14 +15,21 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QTextStream>
+#include <QUuid>
 #include <QUrlQuery>
 #include <QtGlobal>
+
+static void ensureCoreResourcesRegistered()
+{
+    Q_INIT_RESOURCE(core_resources);
+}
 
 namespace l2h {
 
 AppController::AppController(QObject *parent)
     : QObject(parent)
 {
+    ensureCoreResourcesRegistered();
     m_process = new QProcess(this);
     m_process->setProcessChannelMode(QProcess::SeparateChannels);
 
@@ -446,9 +454,14 @@ void AppController::convertNow()
     if (m_options.engineIndex == PandocEngine && m_options.mathIndex == LocalMathJax) {
         const QString mathDir = jobDir.filePath(QStringLiteral("mathjax"));
         QDir().mkpath(mathDir);
-        QFile::remove(mathDir + QStringLiteral("/tex-svg.js"));
-        QFile::copy(QStringLiteral(":/web/mathjax/tex-svg.js"),
-                    mathDir + QStringLiteral("/tex-svg.js"));
+        QFile resource(QStringLiteral(":/web/mathjax/tex-svg.js"));
+        QSaveFile asset(mathDir + QStringLiteral("/tex-svg.js"));
+        if (!resource.open(QIODevice::ReadOnly) || !asset.open(QIODevice::WriteOnly)
+            || asset.write(resource.readAll()) != resource.size() || !asset.commit()) {
+            setStatus(QStringLiteral("准备本地 MathJax 预览资源失败"), false);
+            emit conversionFinished(false, QString());
+            return;
+        }
     }
 
     const QString sourceDir = m_filePath.isEmpty() ? QString() : QFileInfo(m_filePath).absolutePath();
@@ -464,6 +477,8 @@ void AppController::convertNow()
     appendLog(QStringLiteral("$ %1\n\n").arg(spec.displayCommand));
     m_activeJobDir = jobDirPath;
     m_currentHtmlFileName = QFileInfo(spec.expectedHtmlFile).fileName();
+    m_currentJobToken = QStringLiteral("j") + QUuid::createUuid().toRfc4122().toHex().left(10);
+    PreviewServer::instance()->registerRoot(m_currentJobToken, jobDirPath);
     setBusy(true);
     setStatus(QStringLiteral("正在转换…"));
     m_elapsedTimer.start();
@@ -517,7 +532,7 @@ void AppController::handleProcessFinished(int runId, int exitCode, QProcess::Exi
 
     m_lastHtmlPath = htmlPath;
     ++m_previewRevision;
-    m_previewUrl = QUrl::fromLocalFile(htmlPath);
+    m_previewUrl = PreviewServer::instance()->urlFor(m_currentJobToken, m_currentHtmlFileName);
     emit previewUrlChanged();
 
     const double seconds = m_elapsedTimer.elapsed() / 1000.0;
@@ -598,10 +613,11 @@ void AppController::refreshPreview()
 
 void AppController::openInBrowser()
 {
-    if (m_lastHtmlPath.isEmpty()) {
-        return;
+    if (!m_previewUrl.isEmpty()) {
+        QDesktopServices::openUrl(m_previewUrl);
+    } else if (m_lastHtmlPath.isEmpty() == false) {
+        QDesktopServices::openUrl(QUrl::fromLocalFile(m_lastHtmlPath));
     }
-    QDesktopServices::openUrl(QUrl::fromLocalFile(m_lastHtmlPath));
 }
 
 void AppController::zoomIn()
@@ -628,6 +644,11 @@ void AppController::resetZoom()
         m_zoomFactor = 1.0;
         emit zoomFactorChanged();
     }
+}
+
+void AppController::setMessage(const QString &text, bool ok)
+{
+    setStatus(text, ok);
 }
 
 QString AppController::replaceRange(int start, int length, const QString &replacement)

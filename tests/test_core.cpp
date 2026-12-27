@@ -3,12 +3,15 @@
 #include "appcontroller.h"
 #include "backendcatalog.h"
 #include "html_packager.h"
+#include "preview_server.h"
 
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QSignalSpy>
 #include <QTemporaryDir>
+#include <QTcpSocket>
+#include <QUuid>
 #include <QtTest>
 
 using namespace l2h;
@@ -136,7 +139,7 @@ private slots:
         QMetaObject::invokeMethod(&controller, "convertNow", Qt::QueuedConnection);
         QElapsedTimer waitTimer;
         waitTimer.start();
-        while (!controller.lastHtmlPath().isEmpty() && controller.busy()) {
+        while (controller.lastHtmlPath().isEmpty() && controller.busy()) {
             QTest::qWait(50);
         }
         QTRY_VERIFY_WITH_TIMEOUT(!controller.lastHtmlPath().isEmpty(), 30000);
@@ -149,7 +152,12 @@ private slots:
         QVERIFY(raw.contains(QStringLiteral("lang=\"zh-CN\"")));
         QVERIFY(raw.contains(QStringLiteral("mathjax/tex-svg.js")));
         QVERIFY(raw.contains(QStringLiteral("class=\"math")));
+        QVERIFY(!raw.contains(QStringLiteral("polyfill.io")));
         QVERIFY(!raw.contains(QStringLiteral("translations/zh")));
+
+        QFileInfo localMathJax(QFileInfo(controller.lastHtmlPath()).dir().filePath(QStringLiteral("mathjax/tex-svg.js")));
+        QVERIFY(localMathJax.exists());
+        QVERIFY(localMathJax.size() > 2000000);
 
         QTemporaryDir outDir;
         controller.setSingleFileExport(true);
@@ -218,6 +226,50 @@ private slots:
         QFile check(path);
         QVERIFY(check.open(QIODevice::ReadOnly));
         QVERIFY(QString::fromUtf8(check.readAll()).contains(QStringLiteral("更多")));
+    }
+
+    void previewServerServesOnlyRegisteredRoot()
+    {
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        QFile page(dir.filePath(QStringLiteral("index.html")));
+        QVERIFY(page.open(QIODevice::WriteOnly));
+        page.write("<h1>ok</h1>");
+        page.close();
+
+        PreviewServer *server = PreviewServer::instance();
+        const QString token = QStringLiteral("test") + QUuid::createUuid().toString(QUuid::WithoutBraces).left(8);
+        server->registerRoot(token, dir.path());
+        const QUrl base = server->urlFor(token, QStringLiteral("index.html"));
+        QVERIFY(base.host() == QLatin1String("127.0.0.1"));
+        QVERIFY(server->urlFor(token, QStringLiteral("index.html")).isValid());
+
+        auto requestStatus = [&](const QByteArray &rawPath) {
+            QTcpSocket socket;
+            socket.connectToHost(QStringLiteral("127.0.0.1"), base.port());
+            if (!socket.waitForConnected(2000)) {
+                return -1;
+            }
+            socket.write("GET " + rawPath + " HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n");
+            QByteArray response;
+            QElapsedTimer deadline;
+            deadline.start();
+            while (deadline.elapsed() < 3000) {
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+                socket.waitForReadyRead(20);
+                QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+                response.append(socket.readAll());
+                if (socket.state() == QAbstractSocket::UnconnectedState && !response.isEmpty()
+                    && socket.bytesAvailable() == 0) {
+                    break;
+                }
+            }
+            return QString::fromLatin1(response).section(QLatin1Char(' '), 1, 1).toInt();
+        };
+
+        QCOMPARE(requestStatus(QUrl(base).path().toUtf8()), 200);
+        QVERIFY(requestStatus("/" + token.toUtf8() + "/../outside.txt") != 200);
+        QVERIFY(requestStatus("/unknown-token/index.html") != 200);
     }
 };
 
