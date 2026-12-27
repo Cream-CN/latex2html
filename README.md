@@ -1,5 +1,8 @@
 # latex2html
 
+[![构建](https://github.com/Cream-CN/latex2html/actions/workflows/build.yml/badge.svg)](https://github.com/Cream-CN/latex2html/actions/workflows/build.yml)
+[![nightly](https://img.shields.io/github/v/release/Cream-CN/latex2html?include_prereleases&sort=date&label=nightly)](https://github.com/Cream-CN/latex2html/releases)
+
 把 LaTeX 源码转成 HTML，并在窗口里直接预览。提供 QtWidgets 和 QtQuick 两个版本，两边布局、按钮名称、快捷键和功能一致：
 
 - **QtWidgets 版**：`latex2html-widgets`，使用 Qt Widgets + QWebEngineView。
@@ -39,6 +42,40 @@
 | `Ctrl+Enter` | 转换并预览 |
 | `Ctrl+E` | 导出 HTML |
 | `Ctrl+F` | 打开查找/替换栏 |
+
+## 下载 Nightly 构建
+
+主分支有提交（包括 PR 合并）时，Actions 会编译 Windows、Linux、macOS 三个平台，并为一个新的 Nightly 建立独立 Release。标签形如 `nightly-20261227-42`（日期加重跑编号），每次都是新标签，不覆盖旧版本。也可以装完工具后自己编译，见下文。
+
+每个平台提供三个包：
+
+| 包 | 内容 |
+| --- | --- |
+| `*-release` | 优化编译，用于日常使用 |
+| `*-debug` | 调试编译，不带优化，用于复现崩溃、定位问题 |
+| `*-symbols` | 调试符号，Linux 为 `.debug`，Windows 为 `.pdb`，macOS 为 `dSYM` |
+
+符号的用法：
+
+- **Linux**：把 `.debug` 与可执行文件放在同一目录，`gdb` 会按 `.gnu_debuglink` 自动找到；也可以 `gdb -ex "symbol-file latex2html-widgets.debug"` 手动加载。
+- **Windows**：在 WinDbg 或 Visual Studio 里把符号路径指向解压后的目录（里面是 `.pdb`）。
+- **macOS**：把 `dSYM` 放在应用包旁边，`lldb` 会自动读取。
+
+包内已包含 Qt 相关依赖（macOS 由 macdeployqt 处理，Windows 由 windeployqt 收集）。两个版本都通过子进程调用转换工具，所以**三个平台都需要本机安装 pandoc**；公式由包内 MathJax 渲染，不联网。
+
+## 持续集成
+
+工作流在 `.github/workflows/build.yml`：推送到 `main`（含 PR 合并）或手动触发后，三个平台并行编译 Release 与 Debug，跑单元测试，再打包汇总成一次 Nightly Release。
+
+- 单元测试用 `QT_QPA_PLATFORM=offscreen` 运行，不需要显示器；缺少 pandoc 时相关用例会 `QSKIP`，CI 里预装了 pandoc，所以端到端转换会真正执行。界面自检（`--self-test`）依赖 X11 或 Cocoa 窗口，没有放进 CI。
+- 打包脚本放在 `packaging/`，本地同样能跑：
+
+  ```bash
+  bash packaging/package-linux.sh build-release build-debug dist latex2html-test
+  ```
+
+- macOS 产物是 `.app`，打包后做了临时签名（ad-hoc）。从下载目录直接打开时，系统可能仍要求在“系统设置 → 隐私与安全性”里放行。
+- Windows 的调试版依赖 Visual C++ 调试运行库，一般只在装有 Visual Studio 的机器上能直接运行；发布版只需常规运行库。
 
 ## 运行依赖
 
@@ -138,3 +175,5 @@ xvfb-run -a -s "-screen 0 1600x1000x24" env \
 - **Pandoc（GPL-2.0-or-later）** 与 **TeX4ht（LPPL-1.3 / LPPL-1.3c）**：作为外部进程运行，不链接进本程序。
 
 完整第三方清单、再分发核对清单与许可证全文见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) 和 `LICENSES/` 目录，也可在程序内点击“关于与许可”查看。
+
+CI 发布的每个二进制包内都附带 `LICENSE`、`THIRD_PARTY_NOTICES.md`、`LICENSES/` 和 `BUILD_INFO.txt`（写明标签、提交和源码地址），对应标签的完整源码可从本仓库获取。
