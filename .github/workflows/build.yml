@@ -74,7 +74,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             ninja-build pandoc libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
-            libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 \
+            libcups2-dev libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 \
             libasound2 libfontconfig1 libegl1 libglu1-mesa
 
       - name: 安装依赖（macOS）
@@ -89,13 +89,32 @@ jobs:
           choco install pandoc --no-progress -y
           "$env:ProgramFiles\Pandoc" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
 
+      - name: 准备 AGL 兼容框架（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          # 新版 macOS SDK 已不带 AGL.framework，Qt 6.7 的 QtGui 仍会链接 -framework AGL。
+          # 这里做一个指向系统 OpenGL 框架的同名替身，只用于满足链接器查找；
+          # 记录下来的依赖仍是 OpenGL 的 install name，运行时不依赖这个替身。
+          stub="${RUNNER_TEMP}/agl-stub"
+          mkdir -p "${stub}/AGL.framework/Versions/A/Headers"
+          ln -sf /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL "${stub}/AGL.framework/Versions/A/AGL"
+          ln -sfn A "${stub}/AGL.framework/Versions/Current"
+          ln -sfn Versions/Current/AGL "${stub}/AGL.framework/AGL"
+          ln -sfn Versions/Current/Headers "${stub}/AGL.framework/Headers"
+          echo "AGL_STUB=${stub}" >> "$GITHUB_ENV"
+
       - name: 编译发布版与调试版
         shell: bash
         run: |
           set -e
-          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          extra=()
+          if [ "${RUNNER_OS}" = "macOS" ]; then
+            extra+=("-DCMAKE_EXE_LINKER_FLAGS=-F${AGL_STUB}")
+          fi
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release "${extra[@]}"
           cmake --build build-release
-          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug "${extra[@]}"
           cmake --build build-debug
 
       - name: 运行单元测试
