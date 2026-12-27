@@ -95,12 +95,13 @@ jobs:
         run: |
           # 新版 macOS SDK 已不带 AGL.framework，Qt 6.7 的 QtGui 仍会链接 -framework AGL。
           # 这里编一个空的 AGL.framework 只为满足链接器查找，它的 install name 指向
-          # 系统自带的 libSystem，因此程序运行时不会真的去加载 AGL。
+          # 系统常驻的 libc++，因此程序运行时不会真的去加载 AGL。
+          # 不能指向 libSystem：任何 dylib 都隐式链接它，会变成自引用。
           stub="${RUNNER_TEMP}/agl-stub"
           mkdir -p "${stub}/AGL.framework/Versions/A"
           printf 'int l2h_agl_placeholder(void) { return 0; }\n' > "${RUNNER_TEMP}/agl-compat.c"
           xcrun clang -dynamiclib \
-            -install_name /usr/lib/libSystem.B.dylib \
+            -install_name /usr/lib/libc++.1.dylib \
             -compatibility_version 1 -current_version 1 \
             -o "${stub}/AGL.framework/Versions/A/AGL" "${RUNNER_TEMP}/agl-compat.c"
           ln -sfn A "${stub}/AGL.framework/Versions/Current"
