@@ -88,3 +88,23 @@ target_link_libraries(latex2html-quick PRIVATE
     Qt6::WebEngineQuick
     Qt6::Test
 )
+
+# MSVC 的发布版默认不带调试信息。这里补上 /Zi 与 /DEBUG，
+# 让发布版和调试版都能单独抽出 PDB 作为调试符号分发。
+if(MSVC)
+    string(APPEND CMAKE_CXX_FLAGS_RELEASE " /Zi")
+    string(APPEND CMAKE_EXE_LINKER_FLAGS_RELEASE " /DEBUG /OPT:REF /OPT:ICF")
+endif()
+
+# macOS 上按应用包输出，便于 macdeployqt 处理依赖和单独发布 dSYM。
+if(APPLE)
+    foreach(target latex2html-widgets latex2html-quick)
+        set_target_properties(${target} PROPERTIES
+            MACOSX_BUNDLE TRUE
+            MACOSX_BUNDLE_BUNDLE_NAME "${target}"
+            MACOSX_BUNDLE_GUI_IDENTIFIER "cn.cream-cn.${target}"
+            MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+            MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}"
+        )
+    endforeach()
+endif()
