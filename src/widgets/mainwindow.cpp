@@ -10,6 +10,7 @@
 #include <QCheckBox>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QScrollBar>
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDir>
@@ -845,9 +846,27 @@ void MainWindow::showAboutDialog()
     dialog.setWindowTitle(l2h::ui::AboutLicense);
     dialog.resize(760, 600);
     QVBoxLayout *layout = new QVBoxLayout(&dialog);
+
+    QComboBox *docSelect = new QComboBox;
+    docSelect->addItem(QStringLiteral("许可与第三方摘要"), QString());
+    docSelect->addItem(QStringLiteral("第三方组件清单（THIRD_PARTY_NOTICES.md）"), QStringLiteral("notices"));
+    docSelect->addItem(QStringLiteral("GPL-3.0 许可证全文"), QStringLiteral("gpl3"));
+    docSelect->addItem(QStringLiteral("LGPL-3.0 许可证全文"), QStringLiteral("lgpl3"));
+    docSelect->addItem(QStringLiteral("GPL-2.0 许可证全文"), QStringLiteral("gpl2"));
+    docSelect->addItem(QStringLiteral("Apache-2.0 许可证全文"), QStringLiteral("apache2"));
+    layout->addWidget(docSelect);
+
     QTextBrowser *text = new QTextBrowser;
     text->setPlainText(l2h::ui::licenseSummaryText());
     layout->addWidget(text);
+
+    connect(docSelect, &QComboBox::currentIndexChanged, this, [this, docSelect, text](int index) {
+        const QString key = docSelect->itemData(index).toString();
+        text->setPlainText(key.isEmpty() ? l2h::ui::licenseSummaryText()
+                                         : m_controller->bundledLicenseText(key));
+        text->verticalScrollBar()->setValue(0);
+    });
+
     QPushButton *closeBtn = new QPushButton(QStringLiteral("知道了"));
     closeBtn->setProperty("primary", true);
     connect(closeBtn, &QPushButton::clicked, &dialog, &QDialog::accept);

@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QHash>
 #include <QProcess>
 #include <QSaveFile>
 #include <QSettings>
@@ -660,6 +661,26 @@ QString AppController::replaceRange(int start, int length, const QString &replac
     next.replace(start, length, replacement);
     setSourceText(next);
     return QString();
+}
+
+QString AppController::bundledLicenseText(const QString &key) const
+{
+    static const QHash<QString, QString> paths = {
+        {QStringLiteral("notices"), QStringLiteral(":/licenses/THIRD_PARTY_NOTICES.md")},
+        {QStringLiteral("gpl3"), QStringLiteral(":/licenses/GPL-3.0-only.txt")},
+        {QStringLiteral("lgpl3"), QStringLiteral(":/licenses/LGPL-3.0-only.txt")},
+        {QStringLiteral("gpl2"), QStringLiteral(":/licenses/GPL-2.0.txt")},
+        {QStringLiteral("apache2"), QStringLiteral(":/licenses/Apache-2.0.txt")},
+    };
+    const auto it = paths.constFind(key);
+    if (it == paths.constEnd()) {
+        return QString();
+    }
+    QFile file(it.value());
+    if (!file.open(QIODevice::ReadOnly)) {
+        return QString();
+    }
+    return QString::fromUtf8(file.readAll());
 }
 
 } // namespace l2h

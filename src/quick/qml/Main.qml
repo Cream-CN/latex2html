@@ -25,6 +25,7 @@ ApplicationWindow {
     property string modalKind: ""
     property string modalTitle: ""
     property string modalBody: ""
+    property string licenseDocKey: "summary"
 
     Shortcut { sequence: "Ctrl+O"; onActivated: uiBridge.openTexFile() }
     Shortcut { sequence: "Ctrl+S"; onActivated: uiBridge.saveSource(false) }
@@ -73,6 +74,12 @@ ApplicationWindow {
         modalKind = kind
         modalTitle = title
         modalBody = body
+        licenseDocKey = "summary"
+    }
+
+    function selectLicenseDoc(key) {
+        licenseDocKey = key
+        modalBody = key === "summary" ? uiBridge.labels.licenseSummaryText : appController.bundledLicenseText(key)
     }
 
     function insertSnippet(index) {
@@ -935,6 +942,55 @@ ApplicationWindow {
                         objectName: "modalCloseButton"
                         text: "关闭"
                         onClicked: root.modalKind = ""
+                    }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    visible: root.modalKind === "about"
+                    spacing: 8
+
+                    FlatButton {
+                        objectName: "licenseDocSummary"
+                        text: "许可摘要"
+                        checkable: true
+                        checked: root.licenseDocKey === "summary"
+                        onClicked: root.selectLicenseDoc("summary")
+                    }
+                    FlatButton {
+                        objectName: "licenseDocNotices"
+                        text: "第三方清单"
+                        checkable: true
+                        checked: root.licenseDocKey === "notices"
+                        onClicked: root.selectLicenseDoc("notices")
+                    }
+                    FlatButton {
+                        objectName: "licenseDocGpl3"
+                        text: "GPL-3.0"
+                        checkable: true
+                        checked: root.licenseDocKey === "gpl3"
+                        onClicked: root.selectLicenseDoc("gpl3")
+                    }
+                    FlatButton {
+                        objectName: "licenseDocLgpl3"
+                        text: "LGPL-3.0"
+                        checkable: true
+                        checked: root.licenseDocKey === "lgpl3"
+                        onClicked: root.selectLicenseDoc("lgpl3")
+                    }
+                    FlatButton {
+                        objectName: "licenseDocGpl2"
+                        text: "GPL-2.0"
+                        checkable: true
+                        checked: root.licenseDocKey === "gpl2"
+                        onClicked: root.selectLicenseDoc("gpl2")
+                    }
+                    FlatButton {
+                        objectName: "licenseDocApache"
+                        text: "Apache-2.0"
+                        checkable: true
+                        checked: root.licenseDocKey === "apache2"
+                        onClicked: root.selectLicenseDoc("apache2")
                     }
                 }
 

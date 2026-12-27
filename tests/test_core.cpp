@@ -271,6 +271,22 @@ private slots:
         QVERIFY(requestStatus("/" + token.toUtf8() + "/../outside.txt") != 200);
         QVERIFY(requestStatus("/unknown-token/index.html") != 200);
     }
+
+    void bundledLicenseResources()
+    {
+        AppController controller;
+        const QString noticeText = controller.bundledLicenseText(QStringLiteral("notices"));
+        QVERIFY(noticeText.contains(QStringLiteral("MathJax")));
+        QVERIFY(noticeText.contains(QStringLiteral("LPPL")));
+        QVERIFY(noticeText.contains(QStringLiteral("polyfill.io")));
+        QVERIFY(controller.bundledLicenseText(QStringLiteral("gpl3")).contains(QStringLiteral("Version 3")));
+        QVERIFY(controller.bundledLicenseText(QStringLiteral("lgpl3")).contains(QStringLiteral("LESSER GENERAL PUBLIC LICENSE")));
+        QVERIFY(controller.bundledLicenseText(QStringLiteral("gpl2")).contains(QStringLiteral("Version 2")));
+        const QString apache = controller.bundledLicenseText(QStringLiteral("apache2"));
+        QVERIFY(apache.contains(QStringLiteral("Apache License")));
+        QVERIFY(apache.size() > 10000);
+        QVERIFY(controller.bundledLicenseText(QStringLiteral("unknown")).isEmpty());
+    }
 };
 
 QTEST_GUILESS_MAIN(TestCore)

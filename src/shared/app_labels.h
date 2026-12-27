@@ -69,16 +69,19 @@ inline QString licenseSummaryText()
         "你可以自由使用、复制、修改和分发本程序；分发修改版或副本时，请保留版权声明、"
         "GPLv3 许可证文本，并公开对应的源代码。程序不提供任何担保。\n\n"
         "第三方组件：\n"
-        "• Qt 6（Core、Gui、Widgets、Qml、Quick、WebEngine、WebChannel 等）：Qt Company 及贡献者。"
-        "本程序通过动态链接调用系统中的 Qt 共享库。Qt 开源模块按其各自的 LGPL-3.0、GPL-2.0 或 GPL-3.0 "
-        "条款授权；Qt WebEngine 内含 Chromium、Blink、Skia 等第三方代码，受 BSD 等许可证约束。\n"
+        "• Qt 6（Core、Gui、Network、Widgets、Qml、Quick、WebEngine 等）：Qt Company 及贡献者。"
+        "本程序通过动态链接调用系统中的 Qt 共享库。Qt 开源模块按各模块的 LGPL-3.0、GPL-2.0 或 GPL-3.0 "
+        "条款授权；Qt WebEngine 内含 Chromium、Blink、Skia 等第三方代码，受 BSD、MIT、Apache-2.0、"
+        "LGPL-2.1 等许可证约束，完整声明见对应 Qt 包的 copyright 文件和 Chromium 组件声明。\n"
         "• MathJax 3.2.2（本地资源 mathjax/tex-svg.js）：MathJax Consortium 及贡献者，"
-        "采用 Apache License 2.0。LICENSE 原文随 third_party/mathjax/ 一并提供。\n\n"
-        "外部转换程序（不作为库链接进本程序）：\n"
-        "• Pandoc：按 GPL-2.0-or-later 发布的外部命令行程序。\n"
-        "• TeX4ht / htlatex：TeX Live 中的外部工具，按其自身许可证分发。\n"
+        "采用 Apache License 2.0；文件未经修改，LICENSE 原文随 third_party/mathjax/ 一并提供。\n\n"
+        "外部转换程序（作为子进程运行，不链接进本程序）：\n"
+        "• Pandoc：按 GPL-2.0-or-later 发布的外部命令行程序（John MacFarlane 等）。\n"
+        "• TeX4ht / htlatex：外部工具，Copyright TeX Users Group 与 Eitan M. Gurari，"
+        "tex4ht 宏包按 LPPL-1.3c 或更新版本、htlatex 脚本按 LPPL 1.3 或更新版本发布。\n"
         "• 自定义命令：由使用者自行指定，适用其各自许可证。\n\n"
-        "完整第三方清单与许可证原文见项目中的 THIRD_PARTY_NOTICES.md 和 LICENSES/ 目录。");
+        "本程序在预览和导出时会删除 Pandoc 模板默认插入的 polyfill.io 外部脚本，改由本地 MathJax 渲染公式。"
+        "在下方切换可查看第三方清单与各许可证原文；源码包内对应 THIRD_PARTY_NOTICES.md 和 LICENSES/ 目录。");
 }
 
 inline QString helpText()

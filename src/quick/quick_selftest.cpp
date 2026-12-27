@@ -236,8 +236,32 @@ void QuickSelfTest::start()
                                     return;
                                 }
                                 clickItem(m_window, findItem(m_window, "previewTabButton"));
-                                QTimer::singleShot(100, this, [runExportPhase]() {
-                                    runExportPhase();
+                                QTimer::singleShot(100, this, [this, fail, runExportPhase]() {
+                                    clickItem(m_window, findItem(m_window, "btnAbout"));
+                                    QTimer::singleShot(120, this, [this, fail, runExportPhase]() {
+                                        QQuickItem *modalText = findItem(m_window, "modalTextArea");
+                                        if (m_window->property("modalKind").toString() != QLatin1String("about")
+                                            || !modalText
+                                            || !modalText->property("text").toString().contains(QStringLiteral("MathJax"))) {
+                                            fail(QStringLiteral("关于与许可弹窗未正常显示摘要"));
+                                            return;
+                                        }
+                                        clickItem(m_window, findItem(m_window, "licenseDocApache"));
+                                        QTimer::singleShot(100, this, [this, fail, modalText, runExportPhase]() {
+                                            if (modalText->property("text").toString().size() < 10000) {
+                                                fail(QStringLiteral("许可弹窗未加载 Apache-2.0 原文"));
+                                                return;
+                                            }
+                                            clickItem(m_window, findItem(m_window, "modalCloseButton"));
+                                            QTimer::singleShot(100, this, [this, fail, runExportPhase]() {
+                                                if (!m_window->property("modalKind").toString().isEmpty()) {
+                                                    fail(QStringLiteral("许可弹窗关闭按钮无效"));
+                                                    return;
+                                                }
+                                                runExportPhase();
+                                            });
+                                        });
+                                    });
                                 });
                             });
                         });

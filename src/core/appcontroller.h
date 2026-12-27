@@ -95,6 +95,7 @@ public:
     Q_INVOKABLE void zoomOut();
     Q_INVOKABLE void resetZoom();
     Q_INVOKABLE QString replaceRange(int start, int length, const QString &replacement);
+    Q_INVOKABLE QString bundledLicenseText(const QString &key) const;
     void setMessage(const QString &text, bool ok = true);
 
 signals:

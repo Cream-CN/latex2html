@@ -2,4 +2,11 @@
     <qresource prefix="/web">
         <file alias="mathjax/tex-svg.js">../third_party/mathjax/tex-svg.js</file>
     </qresource>
+    <qresource prefix="/licenses">
+        <file alias="THIRD_PARTY_NOTICES.md">../THIRD_PARTY_NOTICES.md</file>
+        <file alias="GPL-3.0-only.txt">../LICENSE</file>
+        <file alias="LGPL-3.0-only.txt">../LICENSES/LGPL-3.0-only.txt</file>
+        <file alias="GPL-2.0.txt">../LICENSES/GPL-2.0.txt</file>
+        <file alias="Apache-2.0.txt">../LICENSES/Apache-2.0.txt</file>
+    </qresource>
 </RCC>
