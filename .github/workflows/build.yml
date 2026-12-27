@@ -1,0 +1,206 @@
+name: 构建
+
+# 主分支有提交（含 PR 合并）时构建并发布一个新的 Nightly；
+# 也可以在 Actions 页面手动触发。每次运行使用独立标签，不复用旧的 Nightly。
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# 同一分支的构建串行执行，避免多个 Nightly 同时改写同一个 Release。
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  QT_VERSION: '6.7.3'
+  CMAKE_BUILD_PARALLEL_LEVEL: '4'
+
+jobs:
+  meta:
+    name: 生成 Nightly 名称
+    runs-on: ubuntu-22.04
+    outputs:
+      name: ${{ steps.calc.outputs.name }}
+      date: ${{ steps.calc.outputs.date }}
+    steps:
+      - id: calc
+        shell: bash
+        run: |
+          date_text="$(date -u +%Y-%m-%d)"
+          date_compact="$(date -u +%Y%m%d)"
+          name="latex2html-nightly-${date_compact}-${{ github.run_number }}"
+          echo "name=${name}" >> "$GITHUB_OUTPUT"
+          echo "date=${date_text}" >> "$GITHUB_OUTPUT"
+          echo "本次 Nightly：${name}"
+
+  build:
+    name: 构建（${{ matrix.os }}）
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-22.04
+          - windows-latest
+          - macos-14
+    runs-on: ${{ matrix.os }}
+    env:
+      NAME: ${{ needs.meta.outputs.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 安装 Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: ${{ env.QT_VERSION }}
+          modules: 'qtwebengine'
+          cache: true
+
+      - name: 准备 MSVC 环境
+        if: runner.os == 'Windows'
+        uses: ilammy/msvc-dev-cmd@v1
+
+      - name: 安装依赖（Linux）
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ninja-build pandoc libgl1-mesa-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libnss3 libxcomposite1 libxdamage1 libxrandr2 libxtst6 libxi6 \
+            libasound2 libfontconfig1 libegl1 libglu1-mesa
+
+      - name: 安装依赖（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        run: brew install pandoc
+
+      - name: 安装依赖（Windows）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          choco install pandoc --no-progress -y
+          "$env:ProgramFiles\Pandoc" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: 编译发布版与调试版
+        shell: bash
+        run: |
+          set -e
+          cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-release
+          cmake -S . -B build-debug -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build-debug
+
+      - name: 运行单元测试
+        shell: bash
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: ctest --test-dir build-release --output-on-failure
+
+      - name: 打包（Linux）
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          TAG: ${{ needs.meta.outputs.name }}
+          GIT_SHA: ${{ github.sha }}
+        run: bash packaging/package-linux.sh build-release build-debug dist "$NAME"
+
+      - name: 打包（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          TAG: ${{ needs.meta.outputs.name }}
+          GIT_SHA: ${{ github.sha }}
+        run: bash packaging/package-macos.sh build-release build-debug dist "$NAME"
+
+      - name: 打包（Windows）
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          TAG: ${{ needs.meta.outputs.name }}
+          GIT_SHA: ${{ github.sha }}
+        run: ./packaging/package-windows.ps1 -ReleaseDir build-release -DebugDir build-debug -OutDir dist -Name $env:NAME
+
+      - name: 上传构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: 发布 Nightly
+    needs:
+      - meta
+      - build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+
+      - name: 收集各平台产物
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+
+      - name: 汇总文件与校验和
+        shell: bash
+        run: |
+          set -e
+          mkdir -p upload
+          find dist -maxdepth 2 -type f \( -name '*.zip' -o -name '*.tar.gz' \) -exec cp {} upload/ \;
+          : > upload/SHA256SUMS
+          for f in dist/*/SHA256SUMS; do [ -f "$f" ] && cat "$f" >> upload/SHA256SUMS; done
+          ls -lh upload
+
+      - name: 生成发布说明
+        shell: bash
+        env:
+          NAME: ${{ needs.meta.outputs.name }}
+          DATE: ${{ needs.meta.outputs.date }}
+        run: |
+          set -e
+          {
+            echo "Nightly 构建，日期 ${DATE}，对应提交 \`${GITHUB_SHA:0:7}\`。"
+            echo
+            echo "每个平台提供三个包："
+            echo
+            echo "- \`*-release\`：优化编译的发布版；Linux 与 Windows 包内含脚本、样式和 MathJax，macOS 已完成 macdeployqt 依赖打包。"
+            echo "- \`*-debug\`：调试编译，不带优化，便于复现问题。"
+            echo "- \`*-symbols\`：调试符号（Linux 为 \`.debug\`，Windows 为 \`.pdb\`，macOS 为 \`dSYM\`）。"
+            echo
+            echo "运行时需要 pandoc 转换为 HTML；公式由包内 MathJax 3.2.2 渲染，不联网。"
+            echo
+            echo "本次包含的提交："
+            echo
+            echo '```'
+            git log -n 15 --pretty='%h %s'
+            echo '```'
+            echo
+            echo "许可证：GPL-3.0-only。第三方组件与许可证原文见包内 \`THIRD_PARTY_NOTICES.md\` 与 \`LICENSES/\`。"
+          } > notes.md
+
+      - name: 创建 Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: ${{ needs.meta.outputs.name }}
+          DATE: ${{ needs.meta.outputs.date }}
+        run: |
+          set -e
+          gh release create "${NAME}" upload/* \
+            --title "Nightly ${DATE}（${NAME##*-}）" \
+            --notes-file notes.md \
+            --target "${GITHUB_SHA}" \
+            --prerelease \
+            --latest=false

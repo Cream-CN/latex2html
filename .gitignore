@@ -430,5 +430,9 @@ CMakeUserPresets.json
 *.user.*
 Testing/
 
+# 打包脚本的本地输出
+/dist/
+/.stage-*/
+
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
