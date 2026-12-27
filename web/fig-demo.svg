@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="180" viewBox="0 0 480 180" role="img" aria-label="源文件经转换器生成 HTML 的流程示意图">
+  <rect x="0" y="0" width="480" height="180" fill="#f8f9fb"/>
+  <g font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="14" fill="#1f2328">
+    <rect x="24" y="58" width="120" height="64" rx="6" fill="#ffffff" stroke="#d9dde3"/>
+    <text x="84" y="86" text-anchor="middle">source.tex</text>
+    <text x="84" y="106" text-anchor="middle" font-size="12" fill="#6b7280">章节 公式 表格</text>
+
+    <rect x="180" y="58" width="120" height="64" rx="6" fill="#ffffff" stroke="#2563eb"/>
+    <text x="240" y="86" text-anchor="middle">converter.js</text>
+    <text x="240" y="106" text-anchor="middle" font-size="12" fill="#6b7280">浏览器内转换</text>
+
+    <rect x="336" y="58" width="120" height="64" rx="6" fill="#ffffff" stroke="#d9dde3"/>
+    <text x="396" y="86" text-anchor="middle">document.html</text>
+    <text x="396" y="106" text-anchor="middle" font-size="12" fill="#6b7280">MathJax 渲染公式</text>
+
+    <line x1="144" y1="90" x2="176" y2="90" stroke="#6b7280" stroke-width="2" marker-end="url(#arrow)"/>
+    <line x1="300" y1="90" x2="332" y2="90" stroke="#6b7280" stroke-width="2" marker-end="url(#arrow)"/>
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+      <path d="M0,0 L8,4 L0,8 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+</svg>
