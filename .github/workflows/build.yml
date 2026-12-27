@@ -128,13 +128,25 @@ jobs:
           QT_QPA_PLATFORM: offscreen
         run: ctest --test-dir build-release --output-on-failure
 
+      - name: 组装产物名
+        shell: bash
+        run: |
+          # 三个平台都用同一套后缀会互相覆盖，这里把平台和架构拼进包名。
+          case "${RUNNER_OS}" in
+            Linux)   plat="linux-$(uname -m)" ;;
+            macOS)   plat="macos-$(uname -m)" ;;
+            *)       plat="windows-x64" ;;
+          esac
+          echo "PKG_NAME=${NAME}-${plat}" >> "$GITHUB_ENV"
+          echo "产物名：${NAME}-${plat}"
+
       - name: 打包（Linux）
         if: runner.os == 'Linux'
         shell: bash
         env:
           TAG: ${{ needs.meta.outputs.name }}
           GIT_SHA: ${{ github.sha }}
-        run: bash packaging/package-linux.sh build-release build-debug dist "$NAME"
+        run: bash packaging/package-linux.sh build-release build-debug dist "$PKG_NAME"
 
       - name: 打包（macOS）
         if: runner.os == 'macOS'
@@ -142,7 +154,7 @@ jobs:
         env:
           TAG: ${{ needs.meta.outputs.name }}
           GIT_SHA: ${{ github.sha }}
-        run: bash packaging/package-macos.sh build-release build-debug dist "$NAME"
+        run: bash packaging/package-macos.sh build-release build-debug dist "$PKG_NAME"
 
       - name: 打包（Windows）
         if: runner.os == 'Windows'
@@ -150,7 +162,7 @@ jobs:
         env:
           TAG: ${{ needs.meta.outputs.name }}
           GIT_SHA: ${{ github.sha }}
-        run: ./packaging/package-windows.ps1 -ReleaseDir build-release -DebugDir build-debug -OutDir dist -Name $env:NAME
+        run: ./packaging/package-windows.ps1 -ReleaseDir build-release -DebugDir build-debug -OutDir dist -Name $env:PKG_NAME
 
       - name: 上传构建产物
         uses: actions/upload-artifact@v4
@@ -199,7 +211,7 @@ jobs:
           {
             echo "Nightly 构建，日期 ${DATE}，对应提交 \`${GITHUB_SHA:0:7}\`。"
             echo
-            echo "每个平台提供三个包："
+            echo "三个平台各提供三个包，文件名中的平台段为 \`linux-x86_64\`、\`windows-x64\`、\`macos-arm64\`（按实际构建机架构）。"
             echo
             echo "- \`*-release\`：优化编译的发布版；Linux 与 Windows 包内含脚本、样式和 MathJax，macOS 已完成 macdeployqt 依赖打包。"
             echo "- \`*-debug\`：调试编译，不带优化，便于复现问题。"

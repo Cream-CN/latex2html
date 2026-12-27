@@ -45,9 +45,9 @@
 
 ## 下载 Nightly 构建
 
-主分支有提交（包括 PR 合并）时，Actions 会编译 Windows、Linux、macOS 三个平台，并为一个新的 Nightly 建立独立 Release。标签形如 `nightly-20261227-42`（日期加重跑编号），每次都是新标签，不覆盖旧版本。也可以装完工具后自己编译，见下文。
+主分支有提交（包括 PR 合并）时，Actions 会编译 Windows、Linux、macOS 三个平台，并为一个新的 Nightly 建立独立 Release。标签形如 `latex2html-nightly-20261227-6`（日期加重跑编号），每次都是新标签，不覆盖旧版本。也可以装完工具后自己编译，见下文。
 
-每个平台提供三个包：
+包名由 Nightly 名称加平台段组成，例如 `latex2html-nightly-20261227-6-linux-x86_64-release.tar.gz`。平台段分别是 `linux-x86_64`、`windows-x64`、`macos-arm64`。每个平台提供三个包：
 
 | 包 | 内容 |
 | --- | --- |
