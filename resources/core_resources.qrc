@@ -1,0 +1,5 @@
+<RCC>
+    <qresource prefix="/web">
+        <file alias="mathjax/tex-svg.js">../third_party/mathjax/tex-svg.js</file>
+    </qresource>
+</RCC>

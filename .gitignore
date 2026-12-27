@@ -422,5 +422,13 @@ FodyWeavers.xsd
 *.msm
 *.msp
 
+# CMake / Qt local build directories
+/build/
+/build-*/
+CMakeUserPresets.json
+*.user
+*.user.*
+Testing/
+
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
