@@ -94,14 +94,18 @@ jobs:
         shell: bash
         run: |
           # 新版 macOS SDK 已不带 AGL.framework，Qt 6.7 的 QtGui 仍会链接 -framework AGL。
-          # 这里做一个指向系统 OpenGL 框架的同名替身，只用于满足链接器查找；
-          # 记录下来的依赖仍是 OpenGL 的 install name，运行时不依赖这个替身。
+          # 这里编一个空的 AGL.framework 只为满足链接器查找，它的 install name 指向
+          # 系统自带的 libSystem，因此程序运行时不会真的去加载 AGL。
           stub="${RUNNER_TEMP}/agl-stub"
-          mkdir -p "${stub}/AGL.framework/Versions/A/Headers"
-          ln -sf /System/Library/Frameworks/OpenGL.framework/Versions/A/OpenGL "${stub}/AGL.framework/Versions/A/AGL"
+          mkdir -p "${stub}/AGL.framework/Versions/A"
+          printf 'int l2h_agl_placeholder(void) { return 0; }\n' > "${RUNNER_TEMP}/agl-compat.c"
+          xcrun clang -dynamiclib \
+            -install_name /usr/lib/libSystem.B.dylib \
+            -compatibility_version 1 -current_version 1 \
+            -o "${stub}/AGL.framework/Versions/A/AGL" "${RUNNER_TEMP}/agl-compat.c"
           ln -sfn A "${stub}/AGL.framework/Versions/Current"
           ln -sfn Versions/Current/AGL "${stub}/AGL.framework/AGL"
-          ln -sfn Versions/Current/Headers "${stub}/AGL.framework/Headers"
+          file "${stub}/AGL.framework/AGL"
           echo "AGL_STUB=${stub}" >> "$GITHUB_ENV"
 
       - name: 编译发布版与调试版
