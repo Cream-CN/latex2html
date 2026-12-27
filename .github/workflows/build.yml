@@ -47,7 +47,7 @@ jobs:
         os:
           - ubuntu-22.04
           - windows-latest
-          - macos-14
+          - macos-latest
     runs-on: ${{ matrix.os }}
     env:
       NAME: ${{ needs.meta.outputs.name }}
@@ -58,7 +58,9 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: ${{ env.QT_VERSION }}
-          modules: 'qtwebengine'
+          # WebEngine 的 CMake 配置要求 WebChannel 与 Positioning，
+          # aqt 不会自动带上这些依赖模块。
+          modules: 'qtwebengine qtwebchannel qtpositioning qtpdf'
           cache: true
 
       - name: 准备 MSVC 环境
