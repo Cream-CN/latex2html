@@ -22,5 +22,13 @@ fi
 
 mkdir -p "${dest_dir}"
 cp "${src}" "${dest}"
+
+# 许可文件一并放到站点里，站内“关于与许可”可以离线打开
+cp "${repo_root}/LICENSE" "${repo_root}/web/LICENSE"
+cp "${repo_root}/THIRD_PARTY_NOTICES.md" "${repo_root}/web/THIRD_PARTY_NOTICES.md"
+rm -rf "${repo_root}/web/LICENSES"
+cp -r "${repo_root}/LICENSES" "${repo_root}/web/LICENSES"
+
 echo "已准备：${dest}"
 ls -lh "${dest}" | awk '{print "  " $9 "  " $5}'
+echo "已复制许可文件：web/LICENSE、web/THIRD_PARTY_NOTICES.md、web/LICENSES/"

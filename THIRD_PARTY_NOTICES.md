@@ -17,7 +17,7 @@
 
 ### MathJax 3.2.2
 
-- 文件位置：`third_party/mathjax/tex-svg.js`（编译进可执行程序资源 `:/web/mathjax/tex-svg.js`，预览时复制到临时目录，单文件导出时内嵌到 HTML `<script>` 标签中）。
+- 文件位置：`third_party/mathjax/tex-svg.js`（编译进可执行程序资源 `:/web/mathjax/tex-svg.js`，预览时复制到临时目录，单文件导出时内嵌到 HTML `<script>` 标签中；网页版由 `scripts/prepare_web.sh` 复制到 `web/vendor/mathjax/tex-svg.js`，随 GitHub Pages 站点一同分发）。
 - 版权归属：MathJax Consortium 及其贡献者（https://www.mathjax.org/ ，源码仓库 https://github.com/mathjax/MathJax ）。
 - 许可证：`Apache License 2.0`（SPDX：`Apache-2.0`）。
   - 许可证全文：本目录 `LICENSES/Apache-2.0.txt`，以及 `third_party/mathjax/LICENSE`。

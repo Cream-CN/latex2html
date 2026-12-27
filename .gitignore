@@ -437,5 +437,8 @@ Testing/
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
 
-# 网页版用的 MathJax 由 scripts/prepare_web.sh 准备，不入库
+# 网页版用的 MathJax 与许可副本由 scripts/prepare_web.sh 准备，不入库
 /web/vendor/
+/web/LICENSE
+/web/THIRD_PARTY_NOTICES.md
+/web/LICENSES/

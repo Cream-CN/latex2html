@@ -2,12 +2,32 @@
 
 [![构建](https://github.com/Cream-CN/latex2html/actions/workflows/build.yml/badge.svg)](https://github.com/Cream-CN/latex2html/actions/workflows/build.yml)
 [![nightly](https://img.shields.io/github/v/release/Cream-CN/latex2html?include_prereleases&sort=date&label=nightly)](https://github.com/Cream-CN/latex2html/releases)
+[![网页版](https://github.com/Cream-CN/latex2html/actions/workflows/pages.yml/badge.svg)](https://github.com/Cream-CN/latex2html/actions/workflows/pages.yml)
 
 把 LaTeX 源码转成 HTML，并在窗口里直接预览。提供 QtWidgets 和 QtQuick 两个版本，两边布局、按钮名称、快捷键和功能一致：
 
 - **QtWidgets 版**：`latex2html-widgets`，使用 Qt Widgets + QWebEngineView。
 - **QtQuick 版**：`latex2html-quick`，使用 QML（Qt Quick Controls）+ WebEngineView。
 - 两个版本共用 `l2hcore`（转换进程、离线公式资源打包、单文件 HTML 导出、回环预览服务）和同一份界面文案。
+
+## 网页版
+
+不想装 Qt 和 pandoc 时，可以直接用网页版：<https://cream-cn.github.io/latex2html/>。页面在浏览器里完成转换，把 `.tex` 内容贴进中间栏即可看到预览，支持章节、列表、公式、图表、表格与代码块，导出的 HTML 可以直接给别人。
+
+网页版和桌面版的差别写在页面的“使用说明”里，主要是这几点：
+
+- 转换在浏览器内完成，不调用 pandoc，因此不支持宏包、`\input`、参考文献这类需要文件系统的写法。
+- 公式由仓库内的 MathJax 3.2.2 渲染（SVG 输出，不需要字体文件），断网也能显示。
+- 页面是纯静态文件，位于 `web/`，由 `.github/workflows/pages.yml` 发布到 GitHub Pages。
+
+本地预览网页版：
+
+```bash
+bash scripts/prepare_web.sh          # 复制 MathJax 与许可文件到 web/
+python3 -m http.server -d web 8000   # 打开 http://127.0.0.1:8000/
+```
+
+转换内核的单测用 node 跑：`node --test web/tests/converter.test.mjs`。界面自检用无头 chromium：`python3 scripts/check_web.py`，会检查行号、三栏、公式 SVG、表格、图片、缩放与导出，并把截图写到 `build-web/web-ui.png`。
 
 ## 我要什么
 

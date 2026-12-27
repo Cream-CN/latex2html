@@ -1,0 +1,58 @@
+name: 网页版
+
+# 网页版是纯静态页面，构建后直接发布到 GitHub Pages。
+# MathJax 从 third_party 复制进站点（scripts/prepare_web.sh），不重复入库。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'third_party/mathjax/**'
+      - 'scripts/prepare_web.sh'
+      - 'LICENSE'
+      - 'LICENSES/**'
+      - 'THIRD_PARTY_NOTICES.md'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: 构建站点
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 运行转换内核测试
+        shell: bash
+        run: node --test web/tests/converter.test.mjs
+
+      - name: 准备站内资源
+        shell: bash
+        run: bash scripts/prepare_web.sh
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  deploy:
+    name: 发布站点
+    needs: build
+    runs-on: ubuntu-22.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
