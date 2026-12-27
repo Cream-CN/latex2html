@@ -54,7 +54,7 @@ copy_docs() {
         echo "源码：https://github.com/Cream-CN/latex2html"
         echo
         echo "本包按 GPL-3.0-only 分发，完整源码见上述地址对应标签。"
-        echo "发布版已用 macdeployqt 打包 Qt 依赖并做临时签名；调试符号见符号包中的 dSYM。"
+        echo "发布版与调试版都已用 macdeployqt 打包 Qt 依赖并做临时签名；调试符号见符号包中的 dSYM。"
         echo "运行时需要 pandoc；公式 SVG 由包内 MathJax 生成。"
     } > "${target}/BUILD_INFO.txt"
 }
@@ -69,7 +69,9 @@ tar -C "${release_stage}" -czf "${out_dir}/${name}-release.tar.gz" .
 
 for app in "${apps[@]}"; do
     cp -R "${debug_dir}/${app}.app" "${debug_stage}/${app}.app"
-    dsymutil "${debug_dir}/${app}.app/Contents/MacOS/${app}" -o "${symbol_stage}/${app}.dSYM"
+    "${deployqt}" "${debug_stage}/${app}.app" -always-overwrite >/dev/null
+    codesign --force --deep --sign - "${debug_stage}/${app}.app" >/dev/null 2>&1 || true
+    dsymutil "${debug_stage}/${app}.app/Contents/MacOS/${app}" -o "${symbol_stage}/${app}.dSYM"
 done
 copy_docs "${debug_stage}"
 tar -C "${debug_stage}" -czf "${out_dir}/${name}-debug.tar.gz" .

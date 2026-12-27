@@ -61,7 +61,7 @@
 - **Windows**：在 WinDbg 或 Visual Studio 里把符号路径指向解压后的目录（里面是 `.pdb`）。
 - **macOS**：把 `dSYM` 放在应用包旁边，`lldb` 会自动读取。
 
-包内已包含 Qt 相关依赖（macOS 由 macdeployqt 处理，Windows 由 windeployqt 收集）。两个版本都通过子进程调用转换工具，所以**三个平台都需要本机安装 pandoc**；公式由包内 MathJax 渲染，不联网。
+包内已包含 Qt 相关依赖（macOS 两个包都由 macdeployqt 处理，Windows 由 windeployqt 收集，Linux 使用系统 Qt）。macOS 的应用同时带 Qt 与 WebEngine，三个包加起来体积较大，下载时留意。两个版本都通过子进程调用转换工具，所以**三个平台都需要本机安装 pandoc**；公式由包内 MathJax 渲染，不联网。
 
 ## 持续集成
 
