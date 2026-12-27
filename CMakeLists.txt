@@ -68,3 +68,23 @@ target_link_libraries(latex2html-widgets PRIVATE
     Qt6::WebEngineCore
     Qt6::WebEngineWidgets
 )
+
+add_executable(latex2html-quick WIN32
+    src/quick/main.cpp
+    src/quick/quickbridge.cpp
+    src/quick/quickbridge.h
+    src/quick/quick_selftest.cpp
+    src/quick/quick_selftest.h
+    resources/quick_resources.qrc
+)
+target_link_libraries(latex2html-quick PRIVATE
+    l2hcore
+    Qt6::Widgets
+    Qt6::Gui
+    Qt6::Qml
+    Qt6::Quick
+    Qt6::QuickControls2
+    Qt6::WebEngineCore
+    Qt6::WebEngineQuick
+    Qt6::Test
+)

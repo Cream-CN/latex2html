@@ -1,0 +1,8 @@
+<RCC>
+    <qresource prefix="/quick">
+        <file alias="Main.qml">../src/quick/qml/Main.qml</file>
+        <file alias="GuideCard.qml">../src/quick/qml/GuideCard.qml</file>
+        <file alias="FlatButton.qml">../src/quick/qml/FlatButton.qml</file>
+        <file alias="FormCombo.qml">../src/quick/qml/FormCombo.qml</file>
+    </qresource>
+</RCC>
